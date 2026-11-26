@@ -24,6 +24,11 @@ public class OkHttpManager {
         mEnableProfiler = enableProfiler;
     }
 
+    /** Configure once during Application.onCreate, before creating HTTP clients. */
+    public static void setDebugLoggingEnabled(boolean enabled) {
+        OkHttpCommons.disableDebugLogging = !enabled;
+    }
+
     public static OkHttpManager instance() {
         return instance(true); // profiler is enabled by default
     }
