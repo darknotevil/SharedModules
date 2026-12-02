@@ -5,7 +5,10 @@ import androidx.annotation.NonNull;
 import okhttp3.Dns;
 import org.xbill.DNS.ARecord;
 import org.xbill.DNS.AAAARecord;
+import org.xbill.DNS.Address;
+import org.xbill.DNS.Cache;
 import org.xbill.DNS.Lookup;
+import org.xbill.DNS.Name;
 import org.xbill.DNS.Record;
 import org.xbill.DNS.Resolver;
 import org.xbill.DNS.SimpleResolver;
@@ -23,6 +26,7 @@ import java.util.List;
 public class PublicDnsResolver implements Dns {
     private final Resolver primaryResolver;
     private final Resolver fallbackResolver;
+    private final Cache customCache;
 
     private PublicDnsResolver(String primaryDns, String fallbackDns, int timeoutSec) {
         try {
@@ -34,6 +38,15 @@ public class PublicDnsResolver implements Dns {
         } catch (UnknownHostException e) {
             throw new RuntimeException("Cannot create DNS resolvers", e);
         }
+        customCache = null;
+    }
+
+    private PublicDnsResolver(InetAddress address) throws UnknownHostException {
+        SimpleResolver resolver = new SimpleResolver(address.getHostAddress());
+        resolver.setTimeout(2);
+        primaryResolver = resolver;
+        fallbackResolver = null;
+        customCache = new Cache();
     }
 
     @NonNull
@@ -45,7 +58,7 @@ public class PublicDnsResolver implements Dns {
         List<InetAddress> ipv4Addresses = queryWithFallback(hostname, Type.A);
 
         // IPv6 first (an essential part)
-        if (isReachable(ipv6Addresses)) {
+        if (customCache != null || isReachable(ipv6Addresses)) {
             result.addAll(ipv6Addresses);
             result.addAll(ipv4Addresses);
         } else {
@@ -55,6 +68,9 @@ public class PublicDnsResolver implements Dns {
 
         // Fallback to system DNS only if nothing was resolved
         if (result.isEmpty()) {
+            if (customCache != null) {
+                throw new UnknownHostException(hostname);
+            }
             return Dns.SYSTEM.lookup(hostname);
         }
 
@@ -88,7 +104,7 @@ public class PublicDnsResolver implements Dns {
 
     private List<InetAddress> queryWithFallback(String hostname, int type) {
         List<InetAddress> addresses = query(hostname, type, primaryResolver);
-        if (addresses.isEmpty()) {
+        if (addresses.isEmpty() && fallbackResolver != null) {
             addresses = query(hostname, type, fallbackResolver);
         }
         return addresses;
@@ -96,8 +112,13 @@ public class PublicDnsResolver implements Dns {
 
     private List<InetAddress> query(String hostname, int type, Resolver resolver) {
         try {
-            Lookup lookup = new Lookup(hostname, type);
+            Lookup lookup = customCache == null
+                    ? new Lookup(hostname, type)
+                    : new Lookup(Name.fromString(hostname, Name.root), type);
             lookup.setResolver(resolver);
+            if (customCache != null) {
+                lookup.setCache(customCache);
+            }
 
             Record[] records = lookup.run();
             List<InetAddress> addresses = new ArrayList<>();
@@ -116,6 +137,20 @@ public class PublicDnsResolver implements Dns {
         } catch (Throwable ignored) {
             // ExceptionInInitializerError
             return new ArrayList<>();
+        }
+    }
+
+    public static boolean isValidServerAddress(String address) {
+        return address != null && (Address.toByteArray(address, Address.IPv4) != null
+                || Address.toByteArray(address, Address.IPv6) != null);
+    }
+
+    public static Dns custom(String address) {
+        try {
+            return new PublicDnsResolver(Address.getByAddress(address));
+        } catch (UnknownHostException e) {
+            // Recover from invalid settings restored from a backup.
+            return Dns.SYSTEM;
         }
     }
 

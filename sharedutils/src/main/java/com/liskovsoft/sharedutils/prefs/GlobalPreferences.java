@@ -16,6 +16,7 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     public static final int DNS_TYPE_IPV4 = 1;
     public static final int DNS_TYPE_GOOGLE = 2;
     public static final int DNS_TYPE_IPV6 = 3;
+    public static final int DNS_TYPE_CUSTOM = 4;
     public static final String PLAYLIST_TYPE_RECOMMENDATIONS = "playlist_type_recommendations";
     public static final String PLAYLIST_TYPE_SUBSCRIPTIONS = "playlist_type_subscriptions";
     public static final String PLAYLIST_TYPE_HISTORY = "playlist_type_history";
@@ -29,6 +30,7 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     private static final String PREFERRED_LANGUAGE_DATA = "preferred_language_data";
     private static final String PREFERRED_COUNTRY_DATA = "preferred_country_data";
     private static final String ENABLE_CHANNELS_SERVICE = "enable_channels_service";
+    private static final String CUSTOM_DNS_SERVER = "custom_dns_server";
     private static final String PREFERRED_DNS_TYPE = "preferred_dns_type";
     private static final String CONTENT_BLOCK_ALT_SERVER = "content_block_alt_server";
     private static final String IS_24_HOUR_LOCALE_ENABLED = "is_24_hour_locale_enabled";
@@ -157,6 +159,14 @@ final public class GlobalPreferences extends SharedPreferencesBase {
 
     public void setPreferredDnsType(int dnsType) {
         putInt(PREFERRED_DNS_TYPE, dnsType);
+    }
+
+    public String getCustomDnsServer() {
+        return getString(CUSTOM_DNS_SERVER, "");
+    }
+
+    public void setCustomDnsServer(String address) {
+        putString(CUSTOM_DNS_SERVER, address);
     }
 
     public boolean isContentBlockAltServerEnabled() {

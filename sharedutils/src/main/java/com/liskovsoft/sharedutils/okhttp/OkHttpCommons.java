@@ -286,6 +286,9 @@ final class OkHttpCommons {
                     // May help with 'java.net.ProtocolException: Too many follow-up requests: 21'
                     forceGoogleDns(okBuilder);
                     break;
+                case GlobalPreferences.DNS_TYPE_CUSTOM:
+                    okBuilder.dns(PublicDnsResolver.custom(GlobalPreferences.sInstance.getCustomDnsServer()));
+                    break;
             }
         }
         setupProxy(okBuilder); // proxy configured in system props
