@@ -278,6 +278,9 @@ final class OkHttpCommons {
                     //forceIPv4Dns(okBuilder);
                     preferIPv4Dns(okBuilder); // alt method
                     break;
+                case GlobalPreferences.DNS_TYPE_IPV6:
+                    okBuilder.dns(new OkHttpDNSSelector(OkHttpDNSSelector.IPvMode.IPV6_FIRST));
+                    break;
                 case GlobalPreferences.DNS_TYPE_GOOGLE:
                     // May help with 'java.net.ProtocolException: Too many follow-up requests: 21'
                     forceGoogleDns(okBuilder);
